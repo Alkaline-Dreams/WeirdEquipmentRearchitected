@@ -8,6 +8,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -44,7 +45,7 @@ public class TorchArrowEntity extends AbstractArrow {
                     ? Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, side)
                     : Blocks.TORCH.defaultBlockState();
 
-            if (level.getBlockState(pos).isAir() && torch.canSurvive(level, pos)) {
+            if (level.getBlockState(pos).isAir() && torch.canSurvive(level, pos) && ownerMayBuildAt(level, pos, side)) {
                 level.playSound(null, pos, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 2.25f, 0.9f);
                 level.setBlockAndUpdate(pos, torch);
                 level.gameEvent(this.getOwner(), GameEvent.BLOCK_PLACE, pos);
@@ -75,6 +76,12 @@ public class TorchArrowEntity extends AbstractArrow {
             this.dropTorch(level);
         }
         this.discard();
+    }
+
+    /** The checks vanilla makes before a player places a block: spawn protection, world border and adventure mode. */
+    private boolean ownerMayBuildAt(ServerLevel level, BlockPos pos, Direction face) {
+        return this.getOwner() instanceof Player player && level.mayInteract(player, pos)
+                && player.mayUseItemAt(pos, face, new ItemStack(Items.TORCH));
     }
 
     private void dropTorch(ServerLevel level) {

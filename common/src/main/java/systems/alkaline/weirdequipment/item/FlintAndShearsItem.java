@@ -25,9 +25,14 @@ public class FlintAndShearsItem extends ShearsItem {
         super(properties);
     }
 
-    // Mirrors FlintAndSteelItem#useOn.
+    // Shears first (trimming kelp, vines and other growing plants), then mirrors FlintAndSteelItem#useOn.
     @Override
     public InteractionResult useOn(UseOnContext context) {
+        InteractionResult sheared = super.useOn(context);
+        if (sheared.consumesAction()) {
+            return sheared;
+        }
+
         Player player = context.getPlayer();
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();

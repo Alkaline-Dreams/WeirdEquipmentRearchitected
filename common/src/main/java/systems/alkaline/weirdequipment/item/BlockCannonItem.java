@@ -11,6 +11,9 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUtils;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.SolidBucketItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 import systems.alkaline.weirdequipment.entity.BlockCannonShotEntity;
@@ -43,7 +46,12 @@ public class BlockCannonItem extends Item {
 
         player.awardStat(Stats.ITEM_USED.get(this));
         player.getItemInHand(hand).hurtAndBreak(1, player, hand);
-        ammo.consume(1, player);
+        if (ammo.getItem() instanceof SolidBucketItem) {
+            // Like placing powder snow by hand: the empty bucket comes back.
+            player.setItemInHand(InteractionHand.OFF_HAND, ItemUtils.createFilledResult(ammo, player, new ItemStack(Items.BUCKET)));
+        } else {
+            ammo.consume(1, player);
+        }
         return InteractionResult.SUCCESS;
     }
 }

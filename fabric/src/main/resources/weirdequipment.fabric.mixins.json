@@ -4,8 +4,10 @@
   "package": "systems.alkaline.weirdequipment.fabric.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
-    "PumpkinBlockMixin",
-    "SheepMixin"
+    "LeashCuttingMixin",
+    "ShearableBlockMixin",
+    "ShearableMobMixin",
+    "TripWireBlockMixin"
   ],
   "client": [
   ],

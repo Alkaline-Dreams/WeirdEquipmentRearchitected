@@ -4,6 +4,7 @@ import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.dispenser.ShearsDispenseItemBehavior;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -12,6 +13,7 @@ import net.minecraft.world.item.ShearsItem;
 import net.minecraft.world.item.StandingAndWallBlockItem;
 import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.item.equipment.ArmorType;
+import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 import systems.alkaline.weirdequipment.WeirdEquipment;
@@ -104,5 +106,8 @@ public class WeirdEquipmentItems {
         ITEMS.register();
         BOTTOMLESS_WATER_BUCKET.listen(item -> ((ReusableBucketItem) item).registerVanillaInteractions());
         LARGE_LAVA_BUCKET.listen(item -> ((ReusableBucketItem) item).registerVanillaInteractions());
+        // Vanilla dispensers only shear with vanilla shears.
+        DIAMOND_SHEARS.listen(item -> DispenserBlock.registerBehavior(item, new ShearsDispenseItemBehavior()));
+        FLINT_AND_SHEARS.listen(item -> DispenserBlock.registerBehavior(item, new ShearsDispenseItemBehavior()));
     }
 }

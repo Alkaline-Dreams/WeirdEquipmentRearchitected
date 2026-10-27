@@ -56,10 +56,11 @@ final class ReusableBucketFluidHandler implements ResourceHandler<FluidResource>
         return stack.isEmpty() ? 0 : (long) bucket.bucketsAvailable(stack) * BUCKET_VOLUME;
     }
 
+    /** An empty resource asks for the capacity in general, not for a particular fluid. */
     @Override
     public long getCapacityAsLong(int index, FluidResource resource) {
         ItemStack stack = stack();
-        if (stack.isEmpty() || !isValid(index, resource)) return 0;
+        if (stack.isEmpty() || (!resource.isEmpty() && !isValid(index, resource))) return 0;
         return (long) (bucket.bucketsAvailable(stack) + bucket.bucketsMissing(stack)) * BUCKET_VOLUME;
     }
 

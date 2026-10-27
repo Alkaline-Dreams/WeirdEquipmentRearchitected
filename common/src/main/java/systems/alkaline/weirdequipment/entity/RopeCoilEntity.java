@@ -6,6 +6,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -64,7 +65,7 @@ public class RopeCoilEntity extends ThrowableItemProjectile {
         BlockState rope = side.getAxis().isHorizontal()
                 ? WeirdEquipmentBlocks.WALL_ROPE.get().defaultBlockState().setValue(WallRopeBlock.FACING, side.getOpposite())
                 : WeirdEquipmentBlocks.ROPE.get().defaultBlockState();
-        if (!rope.canSurvive(level, pos)) {
+        if (!rope.canSurvive(level, pos) || !ownerMayBuildAt(level, pos, side)) {
             dropCoil(level);
             return;
         }
@@ -80,6 +81,8 @@ public class RopeCoilEntity extends ThrowableItemProjectile {
 
     @Override
     protected void onHitEntity(EntityHitResult hitResult) {
+        // Ropes are already placed by then, so dropping the whole coil would duplicate them.
+        if (isPlacing()) return;
         if (this.level() instanceof ServerLevel level) {
             dropCoil(level);
         }
@@ -100,9 +103,11 @@ public class RopeCoilEntity extends ThrowableItemProjectile {
 
     private void placeNextRope(ServerLevel level) {
         BlockPos below = ropePos.below();
-        if (ropesLeft > 0 && level.getBlockState(below).isAir()) {
+        BlockState rope = WeirdEquipmentBlocks.ROPE.get().defaultBlockState();
+        // canSurvive catches the rope above having been broken; setBlock fails below the bottom of the world.
+        if (ropesLeft > 0 && level.getBlockState(below).isAir() && rope.canSurvive(level, below)
+                && ownerMayBuildAt(level, below, Direction.DOWN) && level.setBlockAndUpdate(below, rope)) {
             ropePos = below;
-            level.setBlockAndUpdate(ropePos, WeirdEquipmentBlocks.ROPE.get().defaultBlockState());
             ropesLeft--;
             return;
         }
@@ -113,6 +118,15 @@ public class RopeCoilEntity extends ThrowableItemProjectile {
                     new ItemStack(WeirdEquipmentItems.ROPE.get(), ropesLeft)));
         }
         this.discard();
+    }
+
+    /**
+     * The checks vanilla makes before a player places a block: spawn protection, world border and adventure mode.
+     * The thrower has to be online for this, so a coil whose thrower left stops unrolling.
+     */
+    private boolean ownerMayBuildAt(ServerLevel level, BlockPos pos, Direction face) {
+        return this.getOwner() instanceof Player player && level.mayInteract(player, pos)
+                && player.mayUseItemAt(pos, face, this.getItem());
     }
 
     private void dropCoil(ServerLevel level) {
