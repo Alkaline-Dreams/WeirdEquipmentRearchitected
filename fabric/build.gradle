@@ -33,7 +33,9 @@ dependencies {
         exclude group: 'net.fabricmc.fabric-api'
     }
     implementation "com.terraformersmc:modmenu:$rootProject.modmenu_version"
-    // LambDynamicLights needs no code: light sources are JSON files under assets/weird_equipment/dynamiclights/.
+    // LambDynamicLights needs no code (light sources are JSON files under assets/weird_equipment/dynamiclights/),
+    // so it's only on the dev runtime, to test with.
+    localRuntime "maven.modrinth:lambdynamiclights:$rootProject.lambdynamiclights_version"
 
     common(project(path: ':common')) { transitive = false }
     shadowBundle project(path: ':common', configuration: 'transformProductionFabric')

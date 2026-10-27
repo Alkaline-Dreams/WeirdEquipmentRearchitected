@@ -27,6 +27,10 @@ subprojects {
         maven { url = 'https://maven.shedaniel.me/' }         // Cloth Config
         maven { url = 'https://maven.terraformersmc.com/releases/' } // Mod Menu
         maven { url = 'https://maven.gegy.dev/releases/' }    // LambDynamicLights
+        exclusiveContent {                                     // Modrinth: LambDynamicLights' multi-loader jar
+            forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+            filter { includeGroup 'maven.modrinth' }
+        }
     }
 
     dependencies {

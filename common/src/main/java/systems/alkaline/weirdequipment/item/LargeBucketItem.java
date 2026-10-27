@@ -1,37 +1,43 @@
 package systems.alkaline.weirdequipment.item;
 
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
 
 /**
- * A bucket holding several bucketfuls, one per point of durability. When the last one is
- * poured it turns back into the empty buckets it was crafted from.
+ * A bucket holding several bucketfuls, one per point of durability. It can be topped back up while
+ * there's any left, but it's gone once the last one is used; the recipe already handed back the empty
+ * buckets it was crafted from.
  */
-public class LargeBucketItem extends BucketItem {
+public class LargeBucketItem extends ReusableBucketItem {
     public LargeBucketItem(Fluid content, Properties properties) {
         super(content, properties);
     }
 
     @Override
-    public InteractionResult use(Level level, Player player, InteractionHand hand) {
-        // super.use() uses up the held stack when it pours, so keep a copy.
-        ItemStack bucket = player.getItemInHand(hand).copy();
-        InteractionResult result = super.use(level, player, hand);
-        if (!(result instanceof InteractionResult.Success success) || success.heldItemTransformedTo() == null) {
-            return result;
-        }
-        if (player.hasInfiniteMaterials()) {
-            return success.heldItemTransformedTo(bucket);
-        }
+    public int bucketsAvailable(ItemStack stack) {
+        return stack.getMaxDamage() - stack.getDamageValue();
+    }
 
-        int buckets = bucket.getMaxDamage();
-        bucket.hurtAndBreak(1, player, hand);
-        return success.heldItemTransformedTo(bucket.isEmpty() ? new ItemStack(Items.BUCKET, buckets) : bucket);
+    @Override
+    public ItemStack afterUse(ItemStack stack, int buckets) {
+        int damage = stack.getDamageValue() + buckets;
+        if (damage >= stack.getMaxDamage()) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack used = stack.copy();
+        used.setDamageValue(damage);
+        return used;
+    }
+
+    @Override
+    public int bucketsMissing(ItemStack stack) {
+        return stack.getDamageValue();
+    }
+
+    @Override
+    public ItemStack afterFill(ItemStack stack, int buckets) {
+        ItemStack filled = stack.copy();
+        filled.setDamageValue(Math.max(0, stack.getDamageValue() - buckets));
+        return filled;
     }
 }

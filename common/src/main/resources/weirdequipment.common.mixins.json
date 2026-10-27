@@ -4,6 +4,7 @@
   "package": "systems.alkaline.weirdequipment.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "CauldronDispatcherAccessor",
     "ZombieMixin"
   ],
   "client": [

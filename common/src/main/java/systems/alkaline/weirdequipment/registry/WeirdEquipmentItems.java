@@ -13,10 +13,12 @@ import net.minecraft.world.item.StandingAndWallBlockItem;
 import net.minecraft.world.item.ToolMaterial;
 import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 import systems.alkaline.weirdequipment.WeirdEquipment;
 import systems.alkaline.weirdequipment.item.*;
 import systems.alkaline.weirdequipment.item.material.WeirdEquipmentMaterials;
 
+import java.util.List;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
 
@@ -60,6 +62,8 @@ public class WeirdEquipmentItems {
     public static final RegistrySupplier<Item> LARGE_LAVA_BUCKET = register("large_lava_bucket",
             p -> new LargeBucketItem(Fluids.LAVA, p), p -> p
                     .durability(9)
+                    // Burns like one lava bucket; the furnace keeps the rest (see ReusableBucketItem#getCraftingRemainder).
+                    .cookingFuel(ContextIntProviders.COOKING_TIME_LAVA_BUCKET)
                     .arch$tab(CreativeModeTabs.TOOLS_AND_UTILITIES));
 
     public static final RegistrySupplier<Item> TORCH_BOW = register("torch_bow", TorchBowItem::new, p -> p
@@ -91,7 +95,14 @@ public class WeirdEquipmentItems {
                 new Item.Properties().setId(ResourceKey.create(Registries.ITEM, WeirdEquipment.id(name))))));
     }
 
+    /** Buckets good for more than one use. The platform modules hook these into their fluid APIs. */
+    public static List<ReusableBucketItem> reusableBuckets() {
+        return List.of((ReusableBucketItem) BOTTOMLESS_WATER_BUCKET.get(), (ReusableBucketItem) LARGE_LAVA_BUCKET.get());
+    }
+
     public static void register() {
         ITEMS.register();
+        BOTTOMLESS_WATER_BUCKET.listen(item -> ((ReusableBucketItem) item).registerVanillaInteractions());
+        LARGE_LAVA_BUCKET.listen(item -> ((ReusableBucketItem) item).registerVanillaInteractions());
     }
 }
