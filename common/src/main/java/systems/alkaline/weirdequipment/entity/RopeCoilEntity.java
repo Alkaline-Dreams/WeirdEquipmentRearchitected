@@ -11,12 +11,14 @@ import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableIt
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
+import systems.alkaline.weirdequipment.block.RopeBlock;
 import systems.alkaline.weirdequipment.block.WallRopeBlock;
 import systems.alkaline.weirdequipment.item.RopeCoilItem;
 import systems.alkaline.weirdequipment.registry.WeirdEquipmentBlocks;
@@ -32,6 +34,8 @@ public class RopeCoilEntity extends ThrowableItemProjectile {
 
     /** The lowest rope placed so far, or null while the coil is still flying. */
     private BlockPos ropePos = null;
+    /** The first rope placed, which the rest hang from. */
+    private BlockPos topPos = null;
     private int ticksUntilNextRope = 0;
     private int ropesLeft = 0;
 
@@ -46,14 +50,15 @@ public class RopeCoilEntity extends ThrowableItemProjectile {
         }
     }
 
-    private boolean isPlacing() {
+    /** True once the coil has stuck and is laying out its ropes. */
+    public boolean isUnrolling() {
         return ropePos != null;
     }
 
     @Override
     protected void onHitBlock(BlockHitResult hitResult) {
         // Once frozen in place, ignore further hits.
-        if (isPlacing() || !(this.level() instanceof ServerLevel level)) return;
+        if (isUnrolling() || !(this.level() instanceof ServerLevel level)) return;
 
         Direction side = hitResult.getDirection();
         BlockPos pos = hitResult.getBlockPos().relative(side);
@@ -73,6 +78,8 @@ public class RopeCoilEntity extends ThrowableItemProjectile {
         level.setBlockAndUpdate(pos, rope);
         ropesLeft--;
         ropePos = pos;
+        topPos = pos;
+        if (ropesLeft == 0) markLaidOut(level);
 
         // Freeze the projectile in place while the remaining ropes unroll in tick().
         this.setNoGravity(true);
@@ -82,7 +89,7 @@ public class RopeCoilEntity extends ThrowableItemProjectile {
     @Override
     protected void onHitEntity(EntityHitResult hitResult) {
         // Ropes are already placed by then, so dropping the whole coil would duplicate them.
-        if (isPlacing()) return;
+        if (isUnrolling()) return;
         if (this.level() instanceof ServerLevel level) {
             dropCoil(level);
         }
@@ -90,7 +97,7 @@ public class RopeCoilEntity extends ThrowableItemProjectile {
 
     @Override
     public void tick() {
-        if (isPlacing() && this.level() instanceof ServerLevel level) {
+        if (isUnrolling() && this.level() instanceof ServerLevel level) {
             if (ticksUntilNextRope > 0) {
                 ticksUntilNextRope--;
             } else {
@@ -109,6 +116,7 @@ public class RopeCoilEntity extends ThrowableItemProjectile {
                 && ownerMayBuildAt(level, below, Direction.DOWN) && level.setBlockAndUpdate(below, rope)) {
             ropePos = below;
             ropesLeft--;
+            if (ropesLeft == 0) markLaidOut(level);
             return;
         }
         // Out of room or out of rope: drop whatever is left at the end of the rope.
@@ -118,6 +126,14 @@ public class RopeCoilEntity extends ThrowableItemProjectile {
                     new ItemStack(WeirdEquipmentItems.ROPE.get(), ropesLeft)));
         }
         this.discard();
+    }
+
+    /** Every rope made it out, so pulling the rope back up gives the whole coil back (see {@link RopeReelEntity}). */
+    private void markLaidOut(ServerLevel level) {
+        BlockState top = level.getBlockState(topPos);
+        if (RopeReelEntity.isRope(top)) {
+            level.setBlock(topPos, top.setValue(RopeBlock.FROM_COIL, true), Block.UPDATE_CLIENTS);
+        }
     }
 
     /**
@@ -140,6 +156,7 @@ public class RopeCoilEntity extends ThrowableItemProjectile {
         output.putInt("ropes_left", ropesLeft);
         output.putInt("ticks_until_next_rope", ticksUntilNextRope);
         output.storeNullable("rope_pos", BlockPos.CODEC, ropePos);
+        output.storeNullable("top_pos", BlockPos.CODEC, topPos);
     }
 
     @Override
@@ -148,6 +165,7 @@ public class RopeCoilEntity extends ThrowableItemProjectile {
         ropesLeft = input.getIntOr("ropes_left", 0);
         ticksUntilNextRope = input.getIntOr("ticks_until_next_rope", 0);
         ropePos = input.read("rope_pos", BlockPos.CODEC).orElse(null);
+        topPos = input.read("top_pos", BlockPos.CODEC).orElse(ropePos);
     }
 
     @Override
